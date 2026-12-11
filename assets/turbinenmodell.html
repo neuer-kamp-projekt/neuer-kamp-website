@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANDRITZ Hydro – EST100-250 / P1003534 3D-CAD &amp; Kennlinien-Simulation</title>
+    <!-- Three.js r128 + OrbitControls via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        :root {
+            --bg-main: #0b0f14;
+            --bg-panel: #0f141a;
+            --bg-card: #161d26;
+            --border-subtle: #25303f;
+            --accent-blue: #00a3e0;
+            --accent-blue-dark: #0067a5;
+            --accent-cyan: #22d3ee;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        /* Zweispaltiges Grid: 1fr unverbauter 3D-Viewport links, 400px Engineering-Sidebar rechts */
+        .app-layout {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Linker 3D-Viewport ohne jegliche Text-Overlays */
+        #viewport-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 48% 42%, #182332 0%, #090d12 100%);
+        }
+
+        #viewport-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+            cursor: grab;
+        }
+
+        #viewport-container canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Rechte Engineering-Sidebar (400px) */
+        .sidebar {
+            width: 400px;
+            height: 100vh;
+            background-color: var(--bg-panel);
+            border-left: 1px solid var(--border-subtle);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: var(--bg-panel);
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #2b3646;
+            border-radius: 3px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+
+        /* Marken-Header */
+        .brand-header {
+            background: linear-gradient(135deg, #131b26 0%, #0d1622 100%);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .brand-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .brand-logo {
+            font-weight: 800;
+            font-size: 13.5px;
+            letter-spacing: 0.08em;
+            color: var(--accent-blue);
+        }
+
+        .brand-badge {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            background: rgba(0, 163, 224, 0.14);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 163, 224, 0.35);
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        .brand-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        /* Karten-Container */
+        .panel-section {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-title span.tag {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: none;
+        }
+
+        /* Buttons */
+        .btn-group-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .btn-group-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .btn {
+            background-color: #1c2531;
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 7px 8px;
+            font-size: 11.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background-color: #243040;
+            border-color: var(--accent-blue);
+        }
+
+        .btn.active {
+            background-color: var(--accent-blue-dark);
+            border-color: var(--accent-blue);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 0 10px rgba(0, 163, 224, 0.25);
+        }
+
+        /* Schieberegler */
+        .control-row {
+            margin-bottom: 11px;
+        }
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 4px;
+        }
+
+        .control-label {
+            font-size: 12px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .control-value {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #25303f;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(0, 163, 224, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: 2px solid #ffffff;
+            cursor: pointer;
+        }
+
+        /* 2x3 Live-Telemetrie-Grid */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .metric-box {
+            background-color: #111720;
+            border: 1px solid #202a37;
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        .metric-label {
+            font-size: 10.5px;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+        }
+
+        .metric-val {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .metric-val.highlight {
+            color: var(--accent-cyan);
+        }
+
+        .metric-val.green {
+            color: var(--accent-green);
+        }
+
+        .metric-val.orange {
+            color: var(--accent-orange);
+        }
+
+        .metric-sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        /* Kennliniendiagramm */
+        .chart-wrapper {
+            background-color: #0d1219;
+            border: 1px solid #222d3b;
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        #curve-canvas {
+            width: 100%;
+            height: 205px;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 7px;
+            font-size: 10.5px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Baugruppen-Inspektor */
+        select.inspector-select {
+            width: 100%;
+            background-color: #111720;
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-size: 12px;
+            margin-bottom: 9px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select.inspector-select:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .inspector-details {
+            background-color: #111720;
+            border: 1px solid #202a37;
+            border-radius: 6px;
+            padding: 9px 10px;
+            font-size: 11.5px;
+        }
+
+        .insp-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            gap: 8px;
+        }
+        .insp-row:last-child {
+            margin-bottom: 0;
+        }
+        .insp-lbl {
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .insp-val {
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        /* Kennblatt-Spezifikationen */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px 10px;
+            font-size: 11px;
+        }
+
+        .spec-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(37, 48, 63, 0.6);
+            padding-bottom: 3px;
+        }
+
+        .spec-k {
+            color: var(--text-secondary);
+        }
+
+        .spec-v {
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .app-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: 52vh 48vh;
+            }
+            .sidebar {
+                width: 100%;
+                height: 48vh;
+                border-left: none;
+                border-top: 1px solid var(--border-subtle);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Linke Spalte: Unverbauter 3D-Viewport ohne jegliche Text-Overlays -->
+        <div id="viewport-container"></div>
+
+        <!-- Rechte Spalte: Engineering-Sidebar (400px) -->
+        <aside class="sidebar">
+            <!-- Header mit Typbezeichnung -->
+            <header class="brand-header">
+                <div class="brand-top">
+                    <span class="brand-logo">ANDRITZ HYDRO</span>
+                    <span class="brand-badge">P1003534-001..005</span>
+                </div>
+                <div class="brand-title">ANDRITZ Hydro EST100-250</div>
+                <div class="brand-sub">Baureihe 211361 | Basis 66284</div>
+            </header>
+
+            <!-- 1. Ansichtsmodi -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>CAD-Ansichtsmodus</span>
+                    <span class="tag" id="mode-status-tag">Vollansicht</span>
+                </div>
+                <div class="btn-group-3">
+                    <button class="btn active" data-mode="full">Vollansicht</button>
+                    <button class="btn" data-mode="cutaway">Schnittansicht</button>
+                    <button class="btn" data-mode="explode">Explosion</button>
+                </div>
+            </section>
+
+            <!-- 2. Kamera-Presets -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Kamera-Presets</span>
+                    <span class="tag">Orbit / Zoom / Pan</span>
+                </div>
+                <div class="btn-group-2">
+                    <button class="btn active" data-preset="iso">Isometrisch</button>
+                    <button class="btn" data-preset="runner">Laufrad &amp; Saugrohr</button>
+                    <button class="btn" data-preset="generator">Generator &amp; Lager</button>
+                    <button class="btn" data-preset="side">Seitenansicht</button>
+                </div>
+            </section>
+
+            <!-- 3. Betriebs- & Druckregler -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Betriebs- &amp; Druckregler</span>
+                    <span class="tag">1515 1/min · 50 Hz</span>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-header">
+                        <label class="control-label" for="slider-pin">Eingangsdruck p<sub>ein</sub></label>
+                        <span class="control-value" id="val-pin">7,00 bar</span>
+                    </div>
+                    <input type="range" id="slider-pin" min="4.0" max="10.0" step="0.1" value="7.0">
+                </div>
+
+                <div class="control-row">
+                    <div class="control-header">
+                        <label class="control-label" for="slider-pout">Ausgangsdruck p<sub>aus</sub></label>
+                        <span class="control-value" id="val-pout">3,50 bar</span>
+                    </div>
+                    <input type="range" id="slider-pout" min="1.0" max="5.5" step="0.1" value="3.5">
+                </div>
+
+                <div class="control-row">
+                    <div class="control-header">
+                        <label class="control-label" for="slider-vane">Leitschaufelöffnung a<sub>0</sub></label>
+                        <span class="control-value" id="val-vane">85 %</span>
+                    </div>
+                    <input type="range" id="slider-vane" min="10" max="100" step="1" value="85">
+                </div>
+            </section>
+
+            <!-- 4. Live-Telemetrie (2x3 Grid) -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Live-Telemetrie</span>
+                    <span class="tag">ρ = 1,0 kg/dm³</span>
+                </div>
+                <div class="telemetry-grid">
+                    <div class="metric-box">
+                        <div class="metric-label">Druckdifferenz Δp</div>
+                        <div class="metric-val orange" id="tel-dp">3,50 bar</div>
+                        <div class="metric-sub" id="tel-p-range">7,00 → 3,50 bar</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Druckhöhe ΔH<sub>p</sub></div>
+                        <div class="metric-val highlight" id="tel-dh">35,68 m</div>
+                        <div class="metric-sub">Nennfallhöhe H1 = 48,0 m</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Volumenstrom Q</div>
+                        <div class="metric-val" id="tel-q">202,0 m³/h</div>
+                        <div class="metric-sub" id="tel-q-ls">56,11 l/s (Q1 = 234,3)</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Wirkungsgrad η</div>
+                        <div class="metric-val green" id="tel-eta">75,2 %</div>
+                        <div class="metric-sub">Nennpunkt η1 = 74,5 %</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Wellenleistung P<sub>mech</sub></div>
+                        <div class="metric-val highlight" id="tel-pmech">14,76 kW</div>
+                        <div class="metric-sub">Nennleistung P1 = 22,7 kW</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Generatorleistung P<sub>el</sub></div>
+                        <div class="metric-val" id="tel-pel">13,87 kW</div>
+                        <div class="metric-sub" id="tel-rpm">n = 1515 1/min (50 Hz)</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Kennliniendiagramm EST100-250 -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Turbinenkennlinie EST100-250</span>
+                    <span class="tag">1515 1/min · 50 Hz</span>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="curve-canvas"></canvas>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item"><span class="legend-dot" style="background:#00a3e0"></span>H(Q) [m]</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>P(Q) [kW]</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#a855f7"></span>η(Q) [%]</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Kennblatt (Q1, H1)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Betriebspunkt</div>
+                </div>
+            </section>
+
+            <!-- 6. Interaktiver Baugruppen-Inspektor -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Baugruppen-Inspektor</span>
+                    <span class="tag">Klick im 3D-Modell</span>
+                </div>
+                <select class="inspector-select" id="inspector-select">
+                    <option value="all">— Gesamtanlage oder Baugruppe wählen —</option>
+                    <option value="baseplate">Pos. 01 · Grundrahmen (Baseplate)</option>
+                    <option value="motor-frame">Pos. 02 · Asynchron-Generator (50 Hz)</option>
+                    <option value="bearing-pedestal">Pos. 03 · Lagerbock &amp; Kupplungsschutz</option>
+                    <option value="spiral-casing">Pos. 04 · Spiralgehäuse &amp; Druckstutzen</option>
+                    <option value="guide-vanes">Pos. 05 · Leitapparat (16 Leitschaufeln)</option>
+                    <option value="francis-runner">Pos. 06 · Francis-Radialrad Ø 266 mm</option>
+                    <option value="draft-tube">Pos. 07 · Gerader Saugrohr-Diffusor (+X)</option>
+                </select>
+                <div class="inspector-details" id="inspector-details">
+                    <div class="insp-row"><span class="insp-lbl">Baugruppe:</span><span class="insp-val">Gesamtanlage EST100-250</span></div>
+                    <div class="insp-row"><span class="insp-lbl">Baugruppen-Nr.:</span><span class="insp-val">P1003534-001 bis P1003534-005</span></div>
+                    <div class="insp-row"><span class="insp-lbl">Werkstoff:</span><span class="insp-val">EN-GJL-250 / 1.4408 / S235JR</span></div>
+                    <div class="insp-row"><span class="insp-lbl">Hauptmaße:</span><span class="insp-val">1720 × 660 mm · Achse Z = 470 mm</span></div>
+                </div>
+            </section>
+
+            <!-- 7. Kennblatt-Spezifikationen -->
+            <section class="panel-section">
+                <div class="section-title">
+                    <span>Kennblatt-Spezifikationen</span>
+                    <span class="tag">DIN EN ISO 9906/2B</span>
+                </div>
+                <div class="spec-grid">
+                    <div class="spec-row"><span class="spec-k">Turbine:</span><span class="spec-v">EST100-250</span></div>
+                    <div class="spec-row"><span class="spec-k">Baureihe:</span><span class="spec-v">211361</span></div>
+                    <div class="spec-row"><span class="spec-k">Basis:</span><span class="spec-v">66284</span></div>
+                    <div class="spec-row"><span class="spec-k">Stufenzahl:</span><span class="spec-v">1 (Radial)</span></div>
+                    <div class="spec-row"><span class="spec-k">Laufrad Ø A:</span><span class="spec-v">266 mm</span></div>
+                    <div class="spec-row"><span class="spec-k">Breite b:</span><span class="spec-v">27 mm</span></div>
+                    <div class="spec-row"><span class="spec-k">Dichte ρ:</span><span class="spec-v">1,0 kg/dm³</span></div>
+                    <div class="spec-row"><span class="spec-k">Drehzahl n:</span><span class="spec-v">1515 1/min</span></div>
+                    <div class="spec-row"><span class="spec-k">Auslegung Q<sub>1</sub>:</span><span class="spec-v">234,3 m³/h</span></div>
+                    <div class="spec-row"><span class="spec-k">Auslegung H<sub>1</sub>:</span><span class="spec-v">48,0 m</span></div>
+                    <div class="spec-row"><span class="spec-k">Wirkungsgr. η<sub>1</sub>:</span><span class="spec-v">74,5 %</span></div>
+                    <div class="spec-row"><span class="spec-k">Leistung P<sub>1</sub>:</span><span class="spec-v">22,7 kW</span></div>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. TECHNISCHE KONSTANTEN & KENNBLATT-SPEZIFIKATIONEN (1 Unit = 1 m = 1000 mm)
+            // =========================================================================
+            const SPEC = {
+                turbine: 'EST100-250',
+                series: '211361',
+                basis: '66284',
+                rpm: 1515,
+                freqHz: 50,
+                impellerDiamM: 0.266,     // Ø A = 266 mm
+                impellerWidthM: 0.027,    // Breite b = 27 mm
+                stages: 1,
+                rho: 1000,                // 1 kg/dm³ = 1000 kg/m³
+                g: 9.81,
+                q1M3h: 234.3,             // Nenn-Volumenstrom Q1
+                h1M: 48.0,                // Nenn-Fallhöhe H1
+                eta1Pct: 74.5,            // Nenn-Wirkungsgrad Eta1
+                p1KW: 22.7,               // Nenn-Leistung P1
+                genEfficiency: 0.94,      // Asynchron-Generator Wirkungsgrad
+                shaftAxisY: 0.470,        // Achshöhe Z = 470 mm -> Y = 0.470 m
+                turbineX: 0.620           // Turbinenzentrum X = +0.620 m
+            };
+
+            const ASSEMBLY_META = {
+                'all': {
+                    name: 'Gesamtanlage EST100-250',
+                    drawing: 'P1003534-001 bis P1003534-005',
+                    material: 'EN-GJL-250 / 1.4408 / S235JR',
+                    dims: '1720 × 660 mm · Achse Z = 470 mm'
+                },
+                'baseplate': {
+                    name: 'Pos. 01 · Grundrahmen & Drain Boss',
+                    drawing: 'P1003534-001',
+                    material: 'Baustahl S235JR (#3b424c)',
+                    dims: '1720 × 660 × 110 mm · 6× M20 Anker'
+                },
+                'motor-frame': {
+                    name: 'Pos. 02 · Asynchron-Generator (50 Hz)',
+                    drawing: 'P1003534-002',
+                    material: 'Grauguss EN-GJL-250 (#0067a5)',
+                    dims: 'Achse Z = 470 mm · 8 Kühlrippen · 1515 1/min'
+                },
+                'bearing-pedestal': {
+                    name: 'Pos. 03 · Lagerbock & Kupplungsschutz',
+                    drawing: 'P1003534-003',
+                    material: 'Stahlguss / Wälzlagerstahl 100Cr6',
+                    dims: 'Achse Z = 470 mm · Schrägkugellager'
+                },
+                'spiral-casing': {
+                    name: 'Pos. 04 · Spiralgehäuse & Druckstutzen',
+                    drawing: 'P1003534-004',
+                    material: 'Stahlguss GP240GH (#2b333d)',
+                    dims: 'DN100/DN150 PN16 · p_ein-Manometer'
+                },
+                'guide-vanes': {
+                    name: 'Pos. 05 · Leitapparat & Regelring',
+                    drawing: 'P1003534-004-LA',
+                    material: 'Edelstahl 1.4408 / Bronze CuSn12',
+                    dims: '16 verstellbare Leitschaufeln (a0 = 10–100%)'
+                },
+                'francis-runner': {
+                    name: 'Pos. 06 · Geschlossenes Francis-Radialrad',
+                    drawing: 'P1003534-005',
+                    material: 'Edelstahl 1.4408 poliert (#c8d2dc)',
+                    dims: 'Ø A = 266 mm · Breite b = 27 mm · 13 Schaufeln'
+                },
+                'draft-tube': {
+                    name: 'Pos. 07 · Gerader Saugrohr-Diffusor (+X)',
+                    drawing: 'P1003534-005-SR',
+                    material: 'Edelstahl / Stahlblech P265GH',
+                    dims: 'Ø 114 → 180 mm · L = 480 mm · Z = 470 mm'
+                }
+            };
+
+            const state = {
+                pInBar: 7.0,
+                pOutBar: 3.5,
+                vanePct: 85,
+                viewMode: 'full',       // 'full' | 'cutaway' | 'explode'
+                explodeFactor: 0.0,
+                selectedAssembly: 'all',
+                deltaPBar: 3.5,
+                deltaHpM: 35.68,
+                qTurbM3h: 202.0,
+                etaPct: 75.2,
+                pMechKW: 14.76,
+                pElKW: 13.87
+            };
+
+            // =========================================================================
+            // 2. HYDRAULISCHE BERECHNUNG & KENNDATEN-INTERPOLATION
+            // =========================================================================
+            function interpolateEtaPct(qM3h) {
+                const pts = [
+                    { q: 0, eta: 0 },
+                    { q: 80, eta: 12.0 },
+                    { q: 115, eta: 48.0 },
+                    { q: 150, eta: 66.5 },
+                    { q: 185, eta: 74.2 },
+                    { q: 208, eta: 75.5 },
+                    { q: 234.3, eta: 74.5 },
+                    { q: 260, eta: 71.2 },
+                    { q: 290, eta: 66.0 }
+                ];
+                if (qM3h <= 0) return 0;
+                if (qM3h >= pts[pts.length - 1].q) return pts[pts.length - 1].eta;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const p0 = pts[i];
+                    const p1 = pts[i + 1];
+                    if (qM3h >= p0.q && qM3h <= p1.q) {
+                        const t = (qM3h - p0.q) / (p1.q - p0.q);
+                        return p0.eta + t * (p1.eta - p0.eta);
+                    }
+                }
+                return 74.5;
+            }
+
+            function updatePhysics() {
+                const dp = Math.max(0.1, state.pInBar - state.pOutBar);
+                const dHp = (dp * 1e5) / (SPEC.rho * SPEC.g); // ΔHp in m Wassersäule
+                const qTurb = SPEC.q1M3h * Math.sqrt(dHp / SPEC.h1M) * (state.vanePct / 85.0);
+                const eta = state.vanePct === 0 ? 0 : interpolateEtaPct(qTurb);
+                const qM3s = qTurb / 3600.0;
+                const pMech = (SPEC.rho * SPEC.g * qM3s * dHp * (eta / 100.0)) / 1000.0; // kW
+                const pEl = pMech * SPEC.genEfficiency;
+
+                state.deltaPBar = dp;
+                state.deltaHpM = dHp;
+                state.qTurbM3h = qTurb;
+                state.etaPct = eta;
+                state.pMechKW = pMech;
+                state.pElKW = pEl;
+
+                updateDashboardUI();
+                drawCharacteristicChart();
+                sync3DActuators();
+            }
+
+            function fmtDE(num, decimals) {
+                return num.toFixed(decimals).replace('.', ',');
+            }
+
+            function updateDashboardUI() {
+                document.getElementById('val-pin').textContent = fmtDE(state.pInBar, 2) + ' bar';
+                document.getElementById('val-pout').textContent = fmtDE(state.pOutBar, 2) + ' bar';
+                document.getElementById('val-vane').textContent = state.vanePct + ' %';
+
+                document.getElementById('tel-dp').textContent = fmtDE(state.deltaPBar, 2) + ' bar';
+                document.getElementById('tel-p-range').textContent = fmtDE(state.pInBar, 2) + ' → ' + fmtDE(state.pOutBar, 2) + ' bar';
+                document.getElementById('tel-dh').textContent = fmtDE(state.deltaHpM, 2) + ' m';
+                document.getElementById('tel-q').textContent = fmtDE(state.qTurbM3h, 1) + ' m³/h';
+                document.getElementById('tel-q-ls').textContent = fmtDE(state.qTurbM3h / 3.6, 2) + ' l/s (Q1 = 234,3)';
+                document.getElementById('tel-eta').textContent = fmtDE(state.etaPct, 1) + ' %';
+                document.getElementById('tel-pmech').textContent = fmtDE(state.pMechKW, 2) + ' kW';
+                document.getElementById('tel-pel').textContent = fmtDE(state.pElKW, 2) + ' kW';
+            }
+
+            // =========================================================================
+            // 3. INTERAKTIVES KENNLINDENDIAGRAMM H(Q), P(Q), ETA(Q) @ 1515 1/min
+            // =========================================================================
+            function drawCharacteristicChart() {
+                const canvas = document.getElementById('curve-canvas');
+                if (!canvas) return;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const rect = canvas.getBoundingClientRect();
+                const w = rect.width || 350;
+                const h = rect.height || 205;
+                if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                    canvas.width = Math.round(w * dpr);
+                    canvas.height = Math.round(h * dpr);
+                }
+
+                const ctx = canvas.getContext('2d');
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, w, h);
+
+                const padL = 34, padR = 30, padT = 14, padB = 24;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+                const qMax = 280;
+                const hMax = 70;
+                const pMax = 35;
+                const etaMax = 100;
+
+                const toX = function (q) { return padL + (Math.min(qMax, Math.max(0, q)) / qMax) * plotW; };
+                const toYH = function (hv) { return padT + plotH - (Math.min(hMax, Math.max(0, hv)) / hMax) * plotH; };
+                const toYP = function (pv) { return padT + plotH - (Math.min(pMax, Math.max(0, pv)) / pMax) * plotH; };
+                const toYEta = function (ev) { return padT + plotH - (Math.min(etaMax, Math.max(0, ev)) / etaMax) * plotH; };
+
+                // Rasterlinien
+                ctx.strokeStyle = '#1e2836';
+                ctx.lineWidth = 1;
+                for (let gx = 0; gx <= 280; gx += 40) {
+                    const x = toX(gx);
+                    ctx.beginPath();
+                    ctx.moveTo(x, padT);
+                    ctx.lineTo(x, padT + plotH);
+                    ctx.stroke();
+                }
+                for (let gy = 0; gy <= 70; gy += 10) {
+                    const y = toYH(gy);
+                    ctx.beginPath();
+                    ctx.moveTo(padL, y);
+                    ctx.lineTo(padL + plotW, y);
+                    ctx.stroke();
+                }
+
+                // Achsenbeschriftung
+                ctx.fillStyle = '#8b949e';
+                ctx.font = '10px monospace';
+                ctx.textAlign = 'right';
+                for (let gy = 0; gy <= 70; gy += 20) {
+                    ctx.fillText(gy + 'm', padL - 4, toYH(gy) + 3);
+                }
+                ctx.textAlign = 'left';
+                for (let py = 0; py <= 30; py += 10) {
+                    ctx.fillText(py + 'kW', padL + plotW + 4, toYP(py) + 3);
+                }
+                ctx.textAlign = 'center';
+                for (let gx = 0; gx <= 280; gx += 70) {
+                    ctx.fillText(gx, toX(gx), padT + plotH + 14);
+                }
+                ctx.fillText('Q [m³/h]', padL + plotW * 0.5, padT + plotH + 22);
+
+                // H(Q)-Kennlinie bei 1515 1/min
+                ctx.strokeStyle = '#00a3e0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let q = 95; q <= 280; q += 5) {
+                    const hCurve = 19.2 + 0.00072 * Math.pow(q - 80, 2.08);
+                    const x = toX(q);
+                    const y = toYH(hCurve);
+                    if (q === 95) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // P(Q)-Leistungskurve
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                for (let q = 95; q <= 280; q += 5) {
+                    const hCurve = 19.2 + 0.00072 * Math.pow(q - 80, 2.08);
+                    const etaCurve = interpolateEtaPct(q) / 100.0;
+                    const pCurve = (SPEC.rho * SPEC.g * (q / 3600) * hCurve * etaCurve) / 1000;
+                    const x = toX(q);
+                    const y = toYP(pCurve);
+                    if (q === 95) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Eta(Q)-Wirkungsgradkurve
+                ctx.strokeStyle = '#a855f7';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                for (let q = 80; q <= 280; q += 5) {
+                    const etaCurve = interpolateEtaPct(q);
+                    const x = toX(q);
+                    const y = toYEta(etaCurve);
+                    if (q === 80) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Roter Kennblatt-Auslegungspunkt (Q1 = 234.3 m³/h, H1 = 48.0 m)
+                const refX = toX(SPEC.q1M3h);
+                const refY = toYH(SPEC.h1M);
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(refX, refY, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // Grüner Live-Betriebspunkt (Q, ΔHp)
+                const opX = toX(state.qTurbM3h);
+                const opY = toYH(state.deltaHpM);
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(opX, padT);
+                ctx.lineTo(opX, padT + plotH);
+                ctx.moveTo(padL, opY);
+                ctx.lineTo(padL + plotW, opY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath();
+                ctx.arc(opX, opY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // =========================================================================
+            // 4. THREE.JS 3D-CAD-SZENE (MIT GERADEAUS LAUFENDEM SAUGROHR-DIFFUSOR +X)
+            // =========================================================================
+            let scene, camera, renderer, controls;
+            let runnerGroup, shaftMesh, couplingHub;
+            let guideVanePivots = [];
+            let particleSystem, particleData = [];
+            const PARTICLE_COUNT = 1200;
+
+            const assemblyGroups = {};
+            const explodeEntries = [];
+            const cutawayMaterials = [];
+            let clipPlaneZ;
+            let camAnim = null;
+
+            const CAMERA_PRESETS = {
+                'iso':       { pos: [1.65, 1.32, 2.15], target: [0.22, 0.40, 0.0] },
+                'runner':    { pos: [1.18, 0.78, 0.92], target: [0.80, 0.47, 0.0] },
+                'generator': { pos: [-0.95, 0.85, 1.15], target: [-0.25, 0.45, 0.0] },
+                'side':      { pos: [0.22, 0.56, 3.00], target: [0.22, 0.42, 0.0] }
+            };
+
+            function createOrbitController(cam, domElement) {
+                if (typeof THREE.OrbitControls === 'function') {
+                    const ctrl = new THREE.OrbitControls(cam, domElement);
+                    ctrl.enableDamping = true;
+                    ctrl.dampingFactor = 0.07;
+                    ctrl.minDistance = 0.45;
+                    ctrl.maxDistance = 8.5;
+                    ctrl.maxPolarAngle = Math.PI * 0.51;
+                    ctrl.target.set(0.22, 0.40, 0.0);
+                    return ctrl;
+                }
+                const target = new THREE.Vector3(0.22, 0.40, 0.0);
+                const spherical = new THREE.Spherical().setFromVector3(cam.position.clone().sub(target));
+                let dragging = false, px = 0, py = 0;
+                domElement.addEventListener('pointerdown', function (e) { dragging = true; px = e.clientX; py = e.clientY; });
+                window.addEventListener('pointermove', function (e) {
+                    if (!dragging) return;
+                    spherical.theta -= (e.clientX - px) * 0.007;
+                    spherical.phi = Math.max(0.08, Math.min(Math.PI * 0.505, spherical.phi - (e.clientY - py) * 0.007));
+                    px = e.clientX; py = e.clientY;
+                });
+                window.addEventListener('pointerup', function () { dragging = false; });
+                domElement.addEventListener('wheel', function (e) {
+                    e.preventDefault();
+                    spherical.radius = Math.max(0.45, Math.min(8.5, spherical.radius * (1 + Math.sign(e.deltaY) * 0.08)));
+                }, { passive: false });
+                return {
+                    target: target,
+                    update: function () {
+                        cam.position.lerp(new THREE.Vector3().setFromSpherical(spherical).add(target), 0.15);
+                        cam.lookAt(target);
+                    }
+                };
+            }
+
+            function registerAssembly(id, group, dx, dy, dz) {
+                assemblyGroups[id] = group;
+                group.traverse(function (child) {
+                    child.userData.assemblyId = id;
+                });
+                explodeEntries.push({
+                    obj: group,
+                    base: group.position.clone(),
+                    offset: new THREE.Vector3(dx, dy, dz)
+                });
+            }
+
+            function addFlangeBolts(parent, cx, cy, cz, radius, count, axis) {
+                const matBolt = new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.25, metalness: 0.88 });
+                const geoBolt = new THREE.CylinderGeometry(0.006, 0.006, 0.026, 6);
+                if (axis === 'X') geoBolt.rotateZ(Math.PI / 2);
+                else if (axis === 'Z') geoBolt.rotateX(Math.PI / 2);
+
+                for (let i = 0; i < count; i++) {
+                    const ang = (i / count) * Math.PI * 2;
+                    const bolt = new THREE.Mesh(geoBolt, matBolt);
+                    if (axis === 'X') {
+                        bolt.position.set(cx, cy + Math.cos(ang) * radius, cz + Math.sin(ang) * radius);
+                    } else if (axis === 'Z') {
+                        bolt.position.set(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius, cz);
+                    } else {
+                        bolt.position.set(cx + Math.cos(ang) * radius, cy, cz + Math.sin(ang) * radius);
+                    }
+                    parent.add(bolt);
+                }
+            }
+
+            function buildCADScene() {
+                clipPlaneZ = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.0);
+
+                // PBR Materialien
+                const matBase = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.48, metalness: 0.45 });
+                const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: 0.44, metalness: 0.55 });
+                const matMotorBlue = new THREE.MeshStandardMaterial({
+                    color: 0x0067a5, roughness: 0.36, metalness: 0.50,
+                    clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+                });
+                const matMotorFin = new THREE.MeshStandardMaterial({
+                    color: 0x007ec7, roughness: 0.32, metalness: 0.56,
+                    clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+                });
+                const matCasing = new THREE.MeshStandardMaterial({
+                    color: 0x2b333d, roughness: 0.38, metalness: 0.62,
+                    clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+                });
+                const matPedestal = new THREE.MeshStandardMaterial({
+                    color: 0x34404e, roughness: 0.40, metalness: 0.58,
+                    clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+                });
+                const matGuard = new THREE.MeshStandardMaterial({
+                    color: 0x475569, roughness: 0.35, metalness: 0.70,
+                    transparent: true, opacity: 0.55, side: THREE.DoubleSide
+                });
+                const matStainless = new THREE.MeshStandardMaterial({ color: 0xc8d2dc, roughness: 0.18, metalness: 0.92 });
+                const matBronze = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.82 });
+                const matDraft = new THREE.MeshStandardMaterial({
+                    color: 0x1e3a5f, roughness: 0.32, metalness: 0.62,
+                    clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+                });
+
+                cutawayMaterials.push(matMotorBlue, matMotorFin, matCasing, matPedestal, matDraft);
+
+                // ---------------------------------------------------------------------
+                // 1. GRUNDRAHMEN (Baseplate 1720 x 660 x 110 mm) & DRAIN BOSS
+                // ---------------------------------------------------------------------
+                const baseGroup = new THREE.Group();
+                baseGroup.name = 'baseplate';
+                const lenX = 1.720;
+                const halfZ = 0.330;
+                const hY = 0.110;
+                const cham = 0.018;
+
+                const baseShape = new THREE.Shape();
+                baseShape.moveTo(-halfZ, 0);
+                baseShape.lineTo(halfZ, 0);
+                baseShape.lineTo(halfZ, hY - cham);
+                baseShape.lineTo(halfZ - cham, hY);
+                baseShape.lineTo(-halfZ + cham, hY);
+                baseShape.lineTo(-halfZ, hY - cham);
+                baseShape.closePath();
+
+                const baseGeo = new THREE.ExtrudeGeometry(baseShape, { depth: lenX, bevelEnabled: false });
+                baseGeo.rotateY(Math.PI / 2);
+                const baseMesh = new THREE.Mesh(baseGeo, matBase);
+                baseMesh.position.set(-0.820, 0, 0);
+                baseMesh.castShadow = true;
+                baseMesh.receiveShadow = true;
+                baseGroup.add(baseMesh);
+
+                // Stirnplatten
+                const endPlateGeo = new THREE.BoxGeometry(0.020, 0.114, 0.666);
+                const plateL = new THREE.Mesh(endPlateGeo, matDarkSteel);
+                plateL.position.set(-0.810, 0.057, 0);
+                const plateR = new THREE.Mesh(endPlateGeo, matDarkSteel);
+                plateR.position.set(0.890, 0.057, 0);
+                baseGroup.add(plateL, plateR);
+
+                // 6 Fundamentanker mit Sechskantmutter & Scheibe
+                const washerGeo = new THREE.CylinderGeometry(0.026, 0.030, 0.010, 20);
+                const nutGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.020, 6);
+                const studGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.042, 16);
+                [-0.70, -0.08, 0.54].forEach(function (ax) {
+                    [-0.26, 0.26].forEach(function (az) {
+                        const wMesh = new THREE.Mesh(washerGeo, matStainless); wMesh.position.set(ax, 0.115, az);
+                        const nMesh = new THREE.Mesh(nutGeo, matStainless); nMesh.position.set(ax, 0.128, az);
+                        const sMesh = new THREE.Mesh(studGeo, matStainless); sMesh.position.set(ax, 0.138, az);
+                        baseGroup.add(wMesh, nMesh, sMesh);
+                    });
+                });
+
+                // Seitlicher Entwässerungsstutzen (Drain Boss)
+                const drainBoss = new THREE.Group();
+                drainBoss.name = 'drain-boss';
+                const stubGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.050, 20);
+                stubGeo.rotateZ(-Math.PI / 2);
+                const stub = new THREE.Mesh(stubGeo, matStainless);
+                stub.position.set(0.925, 0.060, -0.210);
+                const dFlangeGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.010, 20);
+                dFlangeGeo.rotateZ(-Math.PI / 2);
+                const dFlange = new THREE.Mesh(dFlangeGeo, matStainless);
+                dFlange.position.set(0.948, 0.060, -0.210);
+                drainBoss.add(stub, dFlange);
+                baseGroup.add(drainBoss);
+
+                scene.add(baseGroup);
+                registerAssembly('baseplate', baseGroup, 0, -0.06, 0);
+
+                // ---------------------------------------------------------------------
+                // 2. ASYNCHRON-GENERATOR (ANDRITZ-Blau, Achshöhe Z = 470 mm -> Y = 0.47)
+                // ---------------------------------------------------------------------
+                const motorGroup = new THREE.Group();
+                motorGroup.name = 'motor-frame';
+                const ay = SPEC.shaftAxisY;
+
+                // Motorfüße
+                [-0.680, -0.340].forEach(function (fx) {
+                    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.110, 0.022, 0.440), matDarkSteel);
+                    sole.position.set(fx, 0.121, 0);
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.220, 0.340), matMotorBlue);
+                    leg.position.set(fx, 0.230, 0);
+                    leg.castShadow = true;
+                    motorGroup.add(sole, leg);
+                });
+
+                // Statorgehäuse
+                const statorGeo = new THREE.CylinderGeometry(0.185, 0.185, 0.460, 36);
+                statorGeo.rotateZ(-Math.PI / 2);
+                const stator = new THREE.Mesh(statorGeo, matMotorBlue);
+                stator.position.set(-0.500, ay, 0);
+                stator.castShadow = true;
+                motorGroup.add(stator);
+
+                // 8 radiale Kühlrippen
+                const finGeo = new THREE.CylinderGeometry(0.205, 0.205, 0.014, 36);
+                finGeo.rotateZ(-Math.PI / 2);
+                for (let i = 0; i < 8; i++) {
+                    const fin = new THREE.Mesh(finGeo, matMotorFin);
+                    fin.name = 'motor-fin-' + i;
+                    fin.position.set(-0.695 + i * 0.055, ay, 0);
+                    fin.castShadow = true;
+                    motorGroup.add(fin);
+                }
+
+                // Konische Lagerschilde & Lüfterhaube
+                const shieldRearGeo = new THREE.CylinderGeometry(0.125, 0.185, 0.075, 36);
+                shieldRearGeo.rotateZ(-Math.PI / 2);
+                const shieldRear = new THREE.Mesh(shieldRearGeo, matDarkSteel);
+                shieldRear.position.set(-0.767, ay, 0);
+
+                const fanCoverGeo = new THREE.CylinderGeometry(0.120, 0.125, 0.042, 32);
+                fanCoverGeo.rotateZ(-Math.PI / 2);
+                const fanCover = new THREE.Mesh(fanCoverGeo, matMotorFin);
+                fanCover.position.set(-0.824, ay, 0);
+
+                const shieldFrontGeo = new THREE.CylinderGeometry(0.185, 0.115, 0.075, 36);
+                shieldFrontGeo.rotateZ(-Math.PI / 2);
+                const shieldFront = new THREE.Mesh(shieldFrontGeo, matDarkSteel);
+                shieldFront.position.set(-0.232, ay, 0);
+
+                // Klemmenkasten
+                const termBox = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.125, 0.085), matMotorBlue);
+                termBox.position.set(-0.500, ay + 0.065, 0.210);
+                termBox.castShadow = true;
+
+                // Innenliegender Rotor (sichtbar in Schnittansicht)
+                const rotorGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.380, 28);
+                rotorGeo.rotateZ(-Math.PI / 2);
+                const rotor = new THREE.Mesh(rotorGeo, matStainless);
+                rotor.position.set(-0.500, ay, 0);
+
+                motorGroup.add(shieldRear, fanCover, shieldFront, termBox, rotor);
+                scene.add(motorGroup);
+                registerAssembly('motor-frame', motorGroup, -0.26, 0, 0);
+
+                // ---------------------------------------------------------------------
+                // 3. LAGERBOCK & KUPPLUNGSSCHUTZ (bearing-pedestal)
+                // ---------------------------------------------------------------------
+                const pedGroup = new THREE.Group();
+                pedGroup.name = 'bearing-pedestal';
+
+                // Hauptwelle auf Achshöhe Y = 0.470 m
+                const shaftGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.840, 24);
+                shaftGeo.rotateZ(-Math.PI / 2);
+                shaftMesh = new THREE.Mesh(shaftGeo, matStainless);
+                shaftMesh.position.set(0.200, ay, 0);
+                shaftMesh.castShadow = true;
+                pedGroup.add(shaftMesh);
+
+                // Elastische Kupplung & Kupplungsschutz
+                const hubGeo = new THREE.CylinderGeometry(0.072, 0.072, 0.110, 28);
+                hubGeo.rotateZ(-Math.PI / 2);
+                couplingHub = new THREE.Mesh(hubGeo, matStainless);
+                couplingHub.position.set(-0.020, ay, 0);
+
+                const guardGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.240, 32, 1, true);
+                guardGeo.rotateZ(-Math.PI / 2);
+                const guardMesh = new THREE.Mesh(guardGeo, matGuard);
+                guardMesh.position.set(-0.020, ay, 0);
+
+                const guardSupport = new THREE.Mesh(new THREE.BoxGeometry(0.060, 0.260, 0.110), matDarkSteel);
+                guardSupport.position.set(-0.020, 0.240, 0);
+
+                // Stehlagerbock
+                const pedSole = new THREE.Mesh(new THREE.BoxGeometry(0.240, 0.026, 0.340), matDarkSteel);
+                pedSole.position.set(0.280, 0.123, 0);
+                const pedCol = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.235, 0.240), matPedestal);
+                pedCol.position.set(0.280, 0.250, 0);
+                pedCol.castShadow = true;
+
+                const housingGeo = new THREE.CylinderGeometry(0.112, 0.112, 0.220, 32);
+                housingGeo.rotateZ(-Math.PI / 2);
+                const housing = new THREE.Mesh(housingGeo, matPedestal);
+                housing.position.set(0.280, ay, 0);
+
+                // Wälzlager (sichtbar im Schnitt)
+                const ringOuterGeo = new THREE.TorusGeometry(0.064, 0.011, 14, 32);
+                ringOuterGeo.rotateY(Math.PI / 2);
+                const ballGeo = new THREE.SphereGeometry(0.010, 12, 12);
+
+                [0.215, 0.345].forEach(function (bx) {
+                    const ring = new THREE.Mesh(ringOuterGeo, matBronze);
+                    ring.position.set(bx, ay, 0);
+                    pedGroup.add(ring);
+                    for (let k = 0; k < 14; k++) {
+                        const a = (k / 14) * Math.PI * 2;
+                        const ball = new THREE.Mesh(ballGeo, matStainless);
+                        ball.position.set(bx, ay + Math.cos(a) * 0.064, Math.sin(a) * 0.064);
+                        pedGroup.add(ball);
+                    }
+                });
+
+                pedGroup.add(couplingHub, guardMesh, guardSupport, pedSole, pedCol, housing);
+                scene.add(pedGroup);
+                registerAssembly('bearing-pedestal', pedGroup, -0.08, 0, 0.14);
+
+                // ---------------------------------------------------------------------
+                // 4. SPIRALGEHÄUSE (Volute) MIT DRUCKSTUTZEN & p_ein-MANOMETER
+                // ---------------------------------------------------------------------
+                const spiralGroup = new THREE.Group();
+                spiralGroup.name = 'spiral-casing';
+                const tx = SPEC.turbineX;
+
+                // Gehäusestütze auf Grundrahmen
+                const casingLeg = new THREE.Mesh(new THREE.BoxGeometry(0.210, 0.210, 0.320), matDarkSteel);
+                casingLeg.position.set(tx, 0.215, 0);
+                casingLeg.castShadow = true;
+                spiralGroup.add(casingLeg);
+
+                // Spiralgehäuse (Volute)
+                const uSegs = 64, vSegs = 24;
+                const posArr = [], idxArr = [];
+                for (let i = 0; i <= uSegs; i++) {
+                    const t = i / uSegs;
+                    const theta = t * Math.PI * 2;
+                    const rTube = 0.105 * (1 - 0.72 * t);
+                    const rMajor = 0.225 * (1 - 0.16 * t);
+                    for (let j = 0; j <= vSegs; j++) {
+                        const phi = (j / vSegs) * Math.PI * 2;
+                        const rCur = rMajor + Math.cos(phi) * rTube;
+                        posArr.push(
+                            tx + Math.sin(phi) * rTube,
+                            ay + Math.cos(theta) * rCur,
+                            Math.sin(theta) * rCur
+                        );
+                    }
+                }
+                const stride = vSegs + 1;
+                for (let i = 0; i < uSegs; i++) {
+                    for (let j = 0; j < vSegs; j++) {
+                        const a = i * stride + j;
+                        const b = (i + 1) * stride + j;
+                        const c = (i + 1) * stride + (j + 1);
+                        const d = i * stride + (j + 1);
+                        idxArr.push(a, b, d, b, c, d);
+                    }
+                }
+                const voluteGeo = new THREE.BufferGeometry();
+                voluteGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+                voluteGeo.setIndex(idxArr);
+                voluteGeo.computeVertexNormals();
+                const voluteMesh = new THREE.Mesh(voluteGeo, matCasing);
+                voluteMesh.castShadow = true;
+                spiralGroup.add(voluteMesh);
+
+                // Tangentialer Druckstutzen + Flanschverschraubungen
+                const inletLen = 0.290;
+                const inletGeo = new THREE.CylinderGeometry(0.105, 0.105, inletLen, 32);
+                inletGeo.rotateX(Math.PI / 2);
+                const inletMesh = new THREE.Mesh(inletGeo, matCasing);
+                inletMesh.position.set(tx, ay + 0.225, -inletLen / 2);
+                spiralGroup.add(inletMesh);
+
+                const flangeGeo = new THREE.CylinderGeometry(0.148, 0.148, 0.022, 32);
+                flangeGeo.rotateX(Math.PI / 2);
+                const inletFlange = new THREE.Mesh(flangeGeo, matStainless);
+                inletFlange.position.set(tx, ay + 0.225, -inletLen);
+                spiralGroup.add(inletFlange);
+                addFlangeBolts(spiralGroup, tx, ay + 0.225, -inletLen, 0.128, 8, 'Z');
+
+                // Manometer für Eingangsdruck (p_ein = 7,0 bar) auf dem Druckstutzen
+                const manoStemIn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.065, 14), matBronze);
+                manoStemIn.position.set(tx, ay + 0.355, -0.150);
+                const manoBodyIn = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 24), matStainless);
+                manoBodyIn.rotation.x = Math.PI / 2;
+                manoBodyIn.position.set(tx, ay + 0.405, -0.150);
+                const manoDialIn = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.027, 0.027, 0.020, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 })
+                );
+                manoDialIn.rotation.x = Math.PI / 2;
+                manoDialIn.position.set(tx, ay + 0.405, -0.150);
+                spiralGroup.add(manoStemIn, manoBodyIn, manoDialIn);
+
+                // Seitliche Gehäusedeckel & Verschraubung
+                const coverGeo = new THREE.RingGeometry(0.105, 0.230, 36);
+                coverGeo.rotateY(Math.PI / 2);
+                const coverL = new THREE.Mesh(coverGeo, matCasing);
+                coverL.position.set(tx - 0.068, ay, 0);
+                const coverR = new THREE.Mesh(coverGeo, matCasing);
+                coverR.position.set(tx + 0.068, ay, 0);
+                spiralGroup.add(coverL, coverR);
+                addFlangeBolts(spiralGroup, tx - 0.068, ay, 0, 0.210, 12, 'X');
+
+                scene.add(spiralGroup);
+                registerAssembly('spiral-casing', spiralGroup, 0, 0, 0.22);
+
+                // ---------------------------------------------------------------------
+                // 5. LEITAPPARAT (16 verstellbare Leitschaufeln & Regelring)
+                // ---------------------------------------------------------------------
+                const gvGroup = new THREE.Group();
+                gvGroup.name = 'guide-vanes';
+                gvGroup.position.set(tx, ay, 0);
+                guideVanePivots = [];
+
+                const vaneGeo = new THREE.BoxGeometry(0.088, 0.012, 0.052);
+                const pinGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.125, 10);
+                pinGeo.rotateZ(Math.PI / 2);
+                const armGeo = new THREE.BoxGeometry(0.009, 0.030, 0.011);
+
+                for (let i = 0; i < 16; i++) {
+                    const ang = (i / 16) * Math.PI * 2;
+                    const pivot = new THREE.Group();
+                    pivot.position.set(0, Math.cos(ang) * 0.185, Math.sin(ang) * 0.185);
+                    pivot.rotation.x = ang;
+
+                    const blade = new THREE.Mesh(vaneGeo, matStainless);
+                    const pin = new THREE.Mesh(pinGeo, matBronze);
+                    const arm = new THREE.Mesh(armGeo, matStainless);
+                    arm.position.set(-0.072, 0.012, 0);
+
+                    pivot.add(blade, pin, arm);
+                    gvGroup.add(pivot);
+                    guideVanePivots.push(pivot);
+                }
+
+                // Äußerer Regelring & Reguliergestänge
+                const regRingGeo = new THREE.TorusGeometry(0.198, 0.009, 14, 36);
+                regRingGeo.rotateY(Math.PI / 2);
+                const regRing = new THREE.Mesh(regRingGeo, matBronze);
+                regRing.position.set(-0.082, 0, 0);
+
+                const linkRod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.180, 12), matStainless);
+                linkRod.position.set(-0.082, 0.240, 0.060);
+                linkRod.rotation.z = 0.25;
+
+                gvGroup.add(regRing, linkRod);
+                scene.add(gvGroup);
+                registerAssembly('guide-vanes', gvGroup, 0.09, 0, 0);
+
+                // ---------------------------------------------------------------------
+                // 6. GESCHLOSSENES FRANCIS-RADIALRAD (13 Schaufeln, Ø A = 266 mm, b = 27 mm)
+                // ---------------------------------------------------------------------
+                runnerGroup = new THREE.Group();
+                runnerGroup.name = 'francis-runner';
+                runnerGroup.position.set(tx, ay, 0);
+
+                const rOuter = SPEC.impellerDiamM * 0.5; // 0.133 m (Ø 266 mm)
+                const bWidth = SPEC.impellerWidthM;      // 0.027 m (27 mm)
+
+                // Tragscheibe (Crown)
+                const crownGeo = new THREE.CylinderGeometry(0.042, rOuter, 0.085, 32);
+                crownGeo.rotateZ(-Math.PI / 2);
+                const crownMesh = new THREE.Mesh(crownGeo, matStainless);
+                crownMesh.position.set(-0.014, 0, 0);
+                runnerGroup.add(crownMesh);
+
+                // Kranzscheibe (Shroud / Band) für geschlossenes Radialrad
+                const bandGeo = new THREE.CylinderGeometry(rOuter * 1.10, rOuter, 0.052, 32, 1, true);
+                bandGeo.rotateZ(-Math.PI / 2);
+                const bandMesh = new THREE.Mesh(bandGeo, matStainless);
+                bandMesh.position.set(0.032, 0, 0);
+                runnerGroup.add(bandMesh);
+
+                // 13 räumlich gekrümmte Laufradschaufeln
+                const rBladeGeo = new THREE.BoxGeometry(0.072, 0.078, bWidth);
+                for (let i = 0; i < 13; i++) {
+                    const ang = (i / 13) * Math.PI * 2;
+                    const holder = new THREE.Group();
+                    holder.rotation.x = ang;
+                    const rBlade = new THREE.Mesh(rBladeGeo, matStainless);
+                    rBlade.position.set(0.012, rOuter * 0.68, 0);
+                    rBlade.rotation.y = 0.62;
+                    rBlade.rotation.z = -0.38;
+                    holder.add(rBlade);
+                    runnerGroup.add(holder);
+                }
+
+                scene.add(runnerGroup);
+                registerAssembly('francis-runner', runnerGroup, 0.22, 0, 0);
+
+                // ---------------------------------------------------------------------
+                // 7. GERADER SAUGROHR-DIFFUSOR (+X-Richtung horizontal auf Achshöhe Z = 470 mm)
+                //    Aufweitung Ø 114 mm -> Ø 180 mm, L = 480 mm, Flansche & Stützfuß
+                // ---------------------------------------------------------------------
+                const draftGroup = new THREE.Group();
+                draftGroup.name = 'draft-tube';
+
+                const dtStartX = tx + 0.068;          // X = 0.688 m
+                const dtLen = 0.480;                  // Länge = 480 mm -> Ende bei X = 1.168 m
+                const dtEndX = dtStartX + dtLen;
+                const dtMidX = (dtStartX + dtEndX) * 0.5;
+                const rInlet = 0.057;                 // DN100 / Ø 114 mm -> Radius 57 mm
+                const rOutlet = 0.090;                // Ø 180 mm -> Radius 90 mm
+                const wallThick = 0.008;              // 8 mm Wandstärke für saubere Schnittansicht
+
+                // Hohlwandiger konischer Diffusor via LatheGeometry entlang +X
+                const lathePts = [
+                    new THREE.Vector2(rInlet, 0),
+                    new THREE.Vector2(rInlet + wallThick, 0),
+                    new THREE.Vector2(rOutlet + wallThick, dtLen),
+                    new THREE.Vector2(rOutlet, dtLen),
+                    new THREE.Vector2(rInlet, 0)
+                ];
+                const diffuserGeo = new THREE.LatheGeometry(lathePts, 40);
+                diffuserGeo.rotateZ(-Math.PI / 2);     // Zylinderachse entlang +X
+                const diffuserMesh = new THREE.Mesh(diffuserGeo, matDraft);
+                diffuserMesh.position.set(dtStartX, ay, 0);
+                diffuserMesh.castShadow = true;
+                diffuserMesh.receiveShadow = true;
+                draftGroup.add(diffuserMesh);
+
+                // Eintrittsflansch (Verbindung zum Spiralgehäuse auf Achshöhe Z = 470 mm)
+                const inFlangeGeo = new THREE.CylinderGeometry(0.118, 0.118, 0.018, 32);
+                inFlangeGeo.rotateZ(-Math.PI / 2);
+                const inFlangeMesh = new THREE.Mesh(inFlangeGeo, matStainless);
+                inFlangeMesh.position.set(dtStartX + 0.009, ay, 0);
+                draftGroup.add(inFlangeMesh);
+                addFlangeBolts(draftGroup, dtStartX + 0.009, ay, 0, 0.098, 8, 'X');
+
+                // Vertikaler Auslassflansch am horizontalen Ende (X = 1.168 m, Z = 470 mm)
+                const outFlangeGeo = new THREE.CylinderGeometry(0.138, 0.138, 0.020, 32);
+                outFlangeGeo.rotateZ(-Math.PI / 2);
+                const outFlangeMesh = new THREE.Mesh(outFlangeGeo, matStainless);
+                outFlangeMesh.position.set(dtEndX, ay, 0);
+                draftGroup.add(outFlangeMesh);
+                addFlangeBolts(draftGroup, dtEndX, ay, 0, 0.116, 8, 'X');
+
+                // Manometerstutzen & Manometer für Ausgangsdruck (p_aus = 3,5 bar) oben am Diffusor
+                const manoXOut = dtEndX - 0.085;
+                const manoStemOut = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.060, 14), matBronze);
+                manoStemOut.position.set(manoXOut, ay + rOutlet + 0.030, 0);
+                const manoBodyOut = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.016, 24), matStainless);
+                manoBodyOut.rotation.x = Math.PI / 2;
+                manoBodyOut.position.set(manoXOut, ay + rOutlet + 0.075, 0);
+                const manoDialOut = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.025, 0.025, 0.018, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.2 })
+                );
+                manoDialOut.rotation.x = Math.PI / 2;
+                manoDialOut.position.set(manoXOut, ay + rOutlet + 0.075, 0);
+                draftGroup.add(manoStemOut, manoBodyOut, manoDialOut);
+
+                // Konstruktive Rohrunterstützung / Stützfuß vom Diffusor auf den Boden (Y = 0)
+                const supX = dtMidX + 0.060;
+                const saddleGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.055, 28, 1, false, Math.PI * 0.55, Math.PI * 0.90);
+                saddleGeo.rotateZ(-Math.PI / 2);
+                const saddleMesh = new THREE.Mesh(saddleGeo, matDarkSteel);
+                saddleMesh.position.set(supX, ay, 0);
+
+                const legHeight = ay - 0.082; // Y = 0.016 bis Y = 0.404
+                const supPost = new THREE.Mesh(new THREE.BoxGeometry(0.055, legHeight, 0.095), matPedestal);
+                supPost.position.set(supX, 0.016 + legHeight * 0.5, 0);
+                supPost.castShadow = true;
+
+                const supGusset = new THREE.Mesh(new THREE.BoxGeometry(0.110, 0.140, 0.014), matDarkSteel);
+                supGusset.position.set(supX, 0.086, 0);
+
+                const supBasePlate = new THREE.Mesh(new THREE.BoxGeometry(0.180, 0.018, 0.220), matBase);
+                supBasePlate.position.set(supX, 0.009, 0);
+                supBasePlate.receiveShadow = true;
+
+                // 4 Bodenanker für den Saugrohr-Stützfuß
+                [supX - 0.065, supX + 0.065].forEach(function (bx) {
+                    [-0.085, 0.085].forEach(function (bz) {
+                        const bNut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 6), matStainless);
+                        bNut.position.set(bx, 0.024, bz);
+                        draftGroup.add(bNut);
+                    });
+                });
+
+                draftGroup.add(saddleMesh, supPost, supGusset, supBasePlate);
+                scene.add(draftGroup);
+                registerAssembly('draft-tube', draftGroup, 0.36, 0, 0);
+
+                // ---------------------------------------------------------------------
+                // 8. ANIMIERTE STRÖMUNGSPARTIKEL (7,0 bar Rot/Orange -> 3,5 bar Cyan/Blau)
+                //    Strömen nach dem Laufradaustritt geradeaus entlang +X durch den Diffusor
+                // ---------------------------------------------------------------------
+                const pGeo = new THREE.BufferGeometry();
+                const pPos = new Float32Array(PARTICLE_COUNT * 3);
+                const pCol = new Float32Array(PARTICLE_COUNT * 3);
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    particleData.push({
+                        u: Math.random(),
+                        rNorm: Math.sqrt(Math.random()),
+                        ang: Math.random() * Math.PI * 2,
+                        swirl: Math.random() * Math.PI * 1.85
+                    });
+                }
+                pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+
+                const pMat = new THREE.PointsMaterial({
+                    size: 0.017,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.92,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                particleSystem = new THREE.Points(pGeo, pMat);
+                scene.add(particleSystem);
+            }
+
+            // =========================================================================
+            // 5. AKTUATOREN, SCHNITTANSICHT, HIGHLIGHTING & PARTIKEL-STEP
+            // =========================================================================
+            function sync3DActuators() {
+                const vaneRad = THREE.MathUtils.lerp(0.05, 0.92, state.vanePct / 100.0);
+                for (let i = 0; i < guideVanePivots.length; i++) {
+                    const p = guideVanePivots[i];
+                    p.children[0].rotation.z = vaneRad;
+                    p.children[2].rotation.z = vaneRad * 0.65;
+                }
+            }
+
+            function setViewMode(mode) {
+                state.viewMode = mode;
+                const tag = document.getElementById('mode-status-tag');
+                if (mode === 'full') tag.textContent = 'Vollansicht';
+                else if (mode === 'cutaway') tag.textContent = 'Schnittansicht';
+                else tag.textContent = 'Explosionsansicht';
+
+                document.querySelectorAll('[data-mode]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+                });
+
+                const isCut = (mode === 'cutaway');
+                renderer.localClippingEnabled = isCut;
+                cutawayMaterials.forEach(function (m) {
+                    m.clippingPlanes = isCut ? [clipPlaneZ] : [];
+                    m.needsUpdate = true;
+                });
+            }
+
+            function highlightAssembly(id) {
+                state.selectedAssembly = id;
+                const selectEl = document.getElementById('inspector-select');
+                if (selectEl && selectEl.value !== id) selectEl.value = id;
+
+                const meta = ASSEMBLY_META[id] || ASSEMBLY_META['all'];
+                document.getElementById('inspector-details').innerHTML =
+                    '<div class="insp-row"><span class="insp-lbl">Baugruppe:</span><span class="insp-val">' + meta.name + '</span></div>' +
+                    '<div class="insp-row"><span class="insp-lbl">Baugruppen-Nr.:</span><span class="insp-val">' + meta.drawing + '</span></div>' +
+                    '<div class="insp-row"><span class="insp-lbl">Werkstoff:</span><span class="insp-val">' + meta.material + '</span></div>' +
+                    '<div class="insp-row"><span class="insp-lbl">Hauptmaße:</span><span class="insp-val">' + meta.dims + '</span></div>';
+
+                Object.keys(assemblyGroups).forEach(function (key) {
+                    const grp = assemblyGroups[key];
+                    const active = (id !== 'all' && key === id);
+                    grp.traverse(function (child) {
+                        if (child.isMesh && child.material && child.material.emissive) {
+                            child.material.emissive.setHex(active ? 0x005588 : 0x000000);
+                            child.material.emissiveIntensity = active ? 0.65 : 0.0;
+                        }
+                    });
+                });
+            }
+
+            function stepParticles(dt) {
+                if (!particleSystem) return;
+                const posAttr = particleSystem.geometry.attributes.position;
+                const colAttr = particleSystem.geometry.attributes.color;
+
+                const speed = 0.28 * Math.sqrt(state.deltaPBar / 3.5) * (state.vanePct / 85.0);
+                // Farbcodierung: Eingangsdruck 7,0 bar (Rot/Orange) -> Ausgangsdruck 3,5 bar (Cyan/Blau)
+                const colHighP = new THREE.Color(0xff4500); // Hochdruck 7,0 bar Rot/Orange
+                const colMidP  = new THREE.Color(0xf59e0b); // Druckabbau im Leitapparat/Laufrad
+                const colLowP  = new THREE.Color(0x00c8ff); // Niederdruck 3,5 bar Cyan/Blau
+                const cTmp = new THREE.Color();
+
+                const tx = SPEC.turbineX;
+                const ay = SPEC.shaftAxisY;
+                const dtStartX = tx + 0.068;
+                const dtLen = 0.480;
+                const expOffsetX = state.explodeFactor * 0.36;
+
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    const p = particleData[i];
+                    p.u = (p.u + dt * speed) % 1.0;
+                    const s = p.u;
+                    let x = 0, y = 0, z = 0;
+
+                    if (s < 0.26) {
+                        // 1. Druckstutzen (Eingangsdruck ~ 7,0 bar, Rot/Orange)
+                        const k = s / 0.26;
+                        const r = p.rNorm * 0.075;
+                        x = tx + Math.cos(p.ang) * r;
+                        y = ay + 0.225 + Math.sin(p.ang) * r;
+                        z = -0.290 * (1 - k);
+                        cTmp.copy(colHighP);
+                    } else if (s < 0.60) {
+                        // 2. Spiralgehäuse -> Leitapparat -> Geschlossenes Francis-Laufrad
+                        const k = (s - 0.26) / 0.34;
+                        const theta = k * p.swirl;
+                        const rOut = 0.225 * (1 - 0.14 * (theta / (Math.PI * 2)));
+                        const rCur = THREE.MathUtils.lerp(rOut, 0.048, Math.pow(k, 1.65));
+                        x = tx + k * 0.068;
+                        y = ay + Math.cos(theta) * rCur;
+                        z = Math.sin(theta) * rCur;
+                        cTmp.lerpColors(colHighP, colMidP, k);
+                    } else {
+                        // 3. Gerader Saugrohr-Diffusor entlang +X auf Achshöhe Z = 470 mm (3,5 bar Cyan/Blau)
+                        const k = (s - 0.60) / 0.40;
+                        const localX = k * (dtLen + 0.12); // strömt bis kurz hinter den Auslassflansch
+                        const tubeR = THREE.MathUtils.lerp(0.050, 0.082, Math.min(k, 1.0)) * p.rNorm;
+                        // Abklingender Restdrall im konischen Diffusor
+                        const swirlAng = p.ang + (1.0 - k * 0.65) * k * 4.2;
+                        x = dtStartX + localX + expOffsetX;
+                        y = ay + Math.cos(swirlAng) * tubeR;
+                        z = Math.sin(swirlAng) * tubeR;
+                        cTmp.lerpColors(colMidP, colLowP, Math.min(k * 1.15, 1.0));
+                    }
+
+                    posAttr.setXYZ(i, x, y, z);
+                    colAttr.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+                }
+
+                posAttr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+            }
+
+            // =========================================================================
+            // 6. INITIALISIERUNG, RESIZE-OBSERVER & RENDER-LOOP
+            // =========================================================================
+            function init() {
+                const container = document.getElementById('viewport-container');
+                const w = container.clientWidth || 800;
+                const h = container.clientHeight || 600;
+
+                scene = new THREE.Scene();
+
+                camera = new THREE.PerspectiveCamera(40, w / h, 0.05, 50);
+                camera.position.set(
+                    CAMERA_PRESETS.iso.pos[0],
+                    CAMERA_PRESETS.iso.pos[1],
+                    CAMERA_PRESETS.iso.pos[2]
+                );
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+                renderer.setSize(w, h);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.18;
+                container.appendChild(renderer.domElement);
+
+                controls = createOrbitController(camera, renderer.domElement);
+
+                // Studio- & Hallenbeleuchtungs-Setup
+                const hemiLight = new THREE.HemisphereLight(0xe2f1ff, 0x1e293b, 1.0);
+                scene.add(hemiLight);
+
+                const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+                dirLight.position.set(2.4, 3.8, 2.6);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 2048;
+                dirLight.shadow.mapSize.height = 2048;
+                const dSpan = 2.4;
+                dirLight.shadow.camera.left = -dSpan;
+                dirLight.shadow.camera.right = dSpan;
+                dirLight.shadow.camera.top = dSpan;
+                dirLight.shadow.camera.bottom = -dSpan;
+                dirLight.shadow.bias = -0.0005;
+                scene.add(dirLight);
+
+                const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+                rimLight.position.set(-2.2, 1.8, -2.0);
+                scene.add(rimLight);
+
+                // Hallenboden & feines 100mm-Raster
+                const floorMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(14, 14),
+                    new THREE.MeshStandardMaterial({ color: 0x0d131b, roughness: 0.86, metalness: 0.12 })
+                );
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.position.y = -0.001;
+                floorMesh.receiveShadow = true;
+                scene.add(floorMesh);
+
+                const gridHelper = new THREE.GridHelper(6.0, 60, 0x1e3a5f, 0x16202e);
+                scene.add(gridHelper);
+
+                buildCADScene();
+
+                // ResizeObserver passt Kamera-Seitenverhältnis und WebGLRenderer exakt an den linken Viewport an
+                if (typeof ResizeObserver === 'function') {
+                    const ro = new ResizeObserver(function () {
+                        const nw = container.clientWidth;
+                        const nh = container.clientHeight;
+                        if (nw > 0 && nh > 0) {
+                            camera.aspect = nw / nh;
+                            camera.updateProjectionMatrix();
+                            renderer.setSize(nw, nh);
+                        }
+                        drawCharacteristicChart();
+                    });
+                    ro.observe(container);
+                }
+
+                // Raycasting-Auswahl im 3D-Viewport
+                const raycaster = new THREE.Raycaster();
+                const pointer = new THREE.Vector2();
+                let downXY = { x: 0, y: 0 };
+
+                renderer.domElement.addEventListener('pointerdown', function (e) {
+                    downXY.x = e.clientX;
+                    downXY.y = e.clientY;
+                });
+
+                renderer.domElement.addEventListener('click', function (e) {
+                    if (Math.hypot(e.clientX - downXY.x, e.clientY - downXY.y) > 5) return;
+                    const rect = renderer.domElement.getBoundingClientRect();
+                    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(pointer, camera);
+
+                    const targets = Object.values(assemblyGroups);
+                    const hits = raycaster.intersectObjects(targets, true);
+                    if (hits.length > 0 && hits[0].object.userData.assemblyId) {
+                        highlightAssembly(hits[0].object.userData.assemblyId);
+                    } else {
+                        highlightAssembly('all');
+                    }
+                });
+
+                // Sidebar-Controls
+                document.querySelectorAll('[data-mode]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        setViewMode(btn.getAttribute('data-mode'));
+                    });
+                });
+
+                document.querySelectorAll('[data-preset]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const key = btn.getAttribute('data-preset');
+                        const preset = CAMERA_PRESETS[key];
+                        if (!preset) return;
+                        document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.remove('active'); });
+                        btn.classList.add('active');
+                        camAnim = {
+                            fromPos: camera.position.clone(),
+                            toPos: new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]),
+                            fromTarget: controls.target.clone(),
+                            toTarget: new THREE.Vector3(preset.target[0], preset.target[1], preset.target[2]),
+                            t: 0
+                        };
+                    });
+                });
+
+                document.getElementById('slider-pin').addEventListener('input', function (e) {
+                    state.pInBar = parseFloat(e.target.value);
+                    if (state.pInBar <= state.pOutBar + 0.2) {
+                        state.pOutBar = Math.max(1.0, state.pInBar - 0.2);
+                        document.getElementById('slider-pout').value = state.pOutBar.toFixed(1);
+                    }
+                    updatePhysics();
+                });
+
+                document.getElementById('slider-pout').addEventListener('input', function (e) {
+                    state.pOutBar = parseFloat(e.target.value);
+                    if (state.pOutBar >= state.pInBar - 0.2) {
+                        state.pInBar = Math.min(10.0, state.pOutBar + 0.2);
+                        document.getElementById('slider-pin').value = state.pInBar.toFixed(1);
+                    }
+                    updatePhysics();
+                });
+
+                document.getElementById('slider-vane').addEventListener('input', function (e) {
+                    state.vanePct = parseInt(e.target.value, 10);
+                    updatePhysics();
+                });
+
+                document.getElementById('inspector-select').addEventListener('change', function (e) {
+                    highlightAssembly(e.target.value);
+                });
+
+                updatePhysics();
+            }
+
+            let prevTime = performance.now();
+            function animate(now) {
+                requestAnimationFrame(animate);
+                const dt = Math.min((now - prevTime) / 1000, 0.05);
+                prevTime = now;
+
+                // Sanfte Explosionsansicht entlang der X-Achse
+                const targetExp = (state.viewMode === 'explode') ? 1.0 : 0.0;
+                state.explodeFactor = THREE.MathUtils.lerp(state.explodeFactor, targetExp, 0.09);
+                for (let i = 0; i < explodeEntries.length; i++) {
+                    const item = explodeEntries[i];
+                    item.obj.position.copy(item.base).addScaledVector(item.offset, state.explodeFactor);
+                }
+
+                // Kamera-Animation
+                if (camAnim) {
+                    camAnim.t += dt * 2.4;
+                    const k = Math.min(camAnim.t, 1.0);
+                    const ease = 1.0 - Math.pow(1.0 - k, 3.0);
+                    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+                    controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+                    if (k >= 1.0) camAnim = null;
+                }
+
+                // Laufrad-, Wellen- und Kupplungsrotation (n = 1515 1/min)
+                const omegaVisual = ((SPEC.rpm * 2 * Math.PI) / 60) * 0.14;
+                const dRot = omegaVisual * dt;
+                if (runnerGroup) runnerGroup.rotation.x += dRot;
+                if (shaftMesh) shaftMesh.rotation.x += dRot;
+                if (couplingHub) couplingHub.rotation.x += dRot;
+
+                stepParticles(dt);
+
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            window.onload = function () {
+                init();
+                animate(performance.now());
+            };
+        })();
+    </script>
+</body>
+</html>
